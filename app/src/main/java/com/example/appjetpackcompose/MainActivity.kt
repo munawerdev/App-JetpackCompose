@@ -1,9 +1,11 @@
 package com.example.appjetpackcompose
 
 import android.os.Bundle
+import android.provider.CalendarContract
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 
@@ -32,9 +35,15 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             MaterialTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                Scaffold(modifier = Modifier
+                    .background(color = Color.Green)
+                    .fillMaxSize(),
+                    contentColor = Color.Red,
+
+                    ) { innerPadding ->
                     CounterScreen(
-                        modifier = Modifier.padding(innerPadding)
+                        modifier =
+                            Modifier.padding(innerPadding)
                     )
                 }
             }
@@ -42,6 +51,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun CounterScreen(modifier: Modifier = Modifier) {
     var count by remember { mutableIntStateOf(0) }
@@ -54,7 +64,7 @@ fun CounterScreen(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            text = "Count: $count",
+            text = "Count hello: $count",
             style = MaterialTheme.typography.headlineMedium
         )
         Spacer(modifier = Modifier.height(16.dp))
@@ -68,10 +78,3 @@ fun CounterScreen(modifier: Modifier = Modifier) {
     }
 }
 
-@Preview(showBackground = true)
-@Composable
-fun CounterScreenPreview() {
-    MaterialTheme {
-        CounterScreen()
-    }
-}
