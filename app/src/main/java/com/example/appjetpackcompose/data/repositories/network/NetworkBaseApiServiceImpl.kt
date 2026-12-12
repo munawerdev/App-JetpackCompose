@@ -38,7 +38,7 @@ class NetworkBaseApiServiceImpl @Inject constructor(
     ): Either<NetworkFailure, T> = execute {
         val req = Request.Builder()
             .url(buildUrl(url, queryParams))
-            .apply { headers?.forEach { (k, v) -> addHeader(k, v) } }
+            .apply { headers?.forEach { [k, v] -> addHeader(k, v) } }
             .get()
             .build()
         client.newCall(req).execute().use { resp -> parse<T>(resp) }
@@ -53,7 +53,7 @@ class NetworkBaseApiServiceImpl @Inject constructor(
     ): Either<NetworkFailure, T> = execute {
         val req = Request.Builder()
             .url(buildUrl(url, queryParams))
-            .apply { headers?.forEach { (k, v) -> addHeader(k, v) } }
+            .apply { headers?.forEach { [k, v] -> addHeader(k, v) } }
             .post(gson.toJson(body).toRequestBody(jsonMedia))
             .build()
         client.newCall(req).execute().use { resp -> parse<T>(resp) }
@@ -65,7 +65,7 @@ class NetworkBaseApiServiceImpl @Inject constructor(
     ): Either<NetworkFailure, T> = execute {
         val req = Request.Builder()
             .url(buildUrl(url, queryParams))
-            .apply { headers?.forEach { (k, v) -> addHeader(k, v) } }
+            .apply { headers?.forEach { [k, v] -> addHeader(k, v) } }
             .patch(gson.toJson(body ?: emptyMap<String, Any?>()).toRequestBody(jsonMedia))
             .build()
         client.newCall(req).execute().use { resp -> parse<T>(resp) }
@@ -77,7 +77,7 @@ class NetworkBaseApiServiceImpl @Inject constructor(
     ): Either<NetworkFailure, T> = execute {
         val req = Request.Builder()
             .url(buildUrl(url, queryParams))
-            .apply { headers?.forEach { (k, v) -> addHeader(k, v) } }
+            .apply { headers?.forEach { [k, v] -> addHeader(k, v) } }
             .put(gson.toJson(body ?: emptyMap<String, Any?>()).toRequestBody(jsonMedia))
             .build()
         client.newCall(req).execute().use { resp -> parse<T>(resp) }
@@ -89,7 +89,7 @@ class NetworkBaseApiServiceImpl @Inject constructor(
         val b = gson.toJson(body ?: emptyMap<String, Any?>()).toRequestBody(jsonMedia)
         val req = Request.Builder()
             .url(buildUrl(url, null))
-            .apply { headers?.forEach { (k, v) -> addHeader(k, v) } }
+            .apply { headers?.forEach { [k, v] -> addHeader(k, v) } }
             .delete(b)
             .build()
         client.newCall(req).execute().use { resp -> parse<T>(resp) }
@@ -104,11 +104,11 @@ class NetworkBaseApiServiceImpl @Inject constructor(
         )
         val multipart = MultipartBody.Builder().setType(MultipartBody.FORM)
             .addPart(filePart)
-            .apply { data?.forEach { (k, v) -> addFormDataPart(k, v.toString()) } }
+            .apply { data?.forEach { [k, v] -> addFormDataPart(k, v.toString()) } }
             .build()
         val req = Request.Builder()
             .url(buildUrl(url, null))
-            .apply { headers?.forEach { (k, v) -> addHeader(k, v) } }
+            .apply { headers?.forEach { [k, v] -> addHeader(k, v) } }
             .post(multipart)
             .build()
         client.newCall(req).execute().use { resp -> parse<T>(resp) }
@@ -137,9 +137,9 @@ class NetworkBaseApiServiceImpl @Inject constructor(
     ): Either<NetworkFailure, T> = withContext(Dispatchers.IO) {
         try {
             Either.Right(block())
-        } catch (e: UnknownHostException) {
+        } catch (_: UnknownHostException) {
             Either.Left(NetworkFailure.NoInternet())
-        } catch (e: SocketTimeoutException) {
+        } catch (_: SocketTimeoutException) {
             Either.Left(NetworkFailure.Timeout())
         } catch (e: IOException) {
             Either.Left(NetworkFailure.NoInternet(e.message ?: "IO error"))

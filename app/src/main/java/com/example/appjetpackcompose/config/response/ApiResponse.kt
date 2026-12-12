@@ -1,4 +1,4 @@
-package com.example.appjetpackcompose.congif.response
+package com.example.appjetpackcompose.config.response
 
 import com.example.appjetpackcompose.domain.failures.network.NetworkFailure
 
