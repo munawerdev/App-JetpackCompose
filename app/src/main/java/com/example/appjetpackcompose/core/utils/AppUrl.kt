@@ -1,6 +1,6 @@
 package com.example.appjetpackcompose.core.utils
 
 object AppUrl {
-    // Replace with your real endpoint
-    const val HELLO = "https://jsonplaceholder.typicode.com/todos/1"
+    const val BASE_URL = "https://jsonplaceholder.typicode.com/"
+    const val HELLO = "todos/2"
 }

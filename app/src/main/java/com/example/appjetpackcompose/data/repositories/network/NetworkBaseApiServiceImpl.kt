@@ -128,8 +128,9 @@ class NetworkBaseApiServiceImpl @Inject constructor(
             throw HttpFailureException(NetworkFailure.Server("HTTP ${response.code}"))
         }
         val bodyStr = response.body.string()
+        val mapType = object : TypeToken<Map<String, Any?>>() {}.type
         @Suppress("UNCHECKED_CAST")
-        return gson.fromJson(bodyStr, object : TypeToken<T>() {}.type) as T
+        return gson.fromJson<Map<String, Any?>>(bodyStr, mapType) as T
     }
 
     private suspend fun <T> execute(
