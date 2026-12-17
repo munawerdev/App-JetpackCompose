@@ -4,9 +4,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.darkColorScheme
 import com.example.appjetpackcompose.presentation.hello.HelloScreen
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -16,11 +16,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MaterialTheme(
-                colorScheme = lightColorScheme(
-                    primary = Color(0xFF9CA68B),
-                    onPrimary = Color.White
-                )
+            MaterialExpressiveTheme(
+//                colorScheme = lightColorScheme(),
+                colorScheme = darkColorScheme(),
+                motionScheme = MotionScheme.expressive(),
             ) { HelloScreen() }
         }
     }
