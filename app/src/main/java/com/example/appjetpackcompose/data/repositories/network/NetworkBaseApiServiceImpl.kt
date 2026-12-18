@@ -4,9 +4,10 @@ import arrow.core.Either
 import com.example.appjetpackcompose.domain.failures.network.NetworkFailure
 import com.example.appjetpackcompose.domain.repositories.network.NetworkBaseApiService
 import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.DeserializationStrategy
+import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
@@ -23,6 +24,7 @@ import javax.inject.Singleton
 class NetworkBaseApiServiceImpl @Inject constructor(
     private val client: OkHttpClient,
     private val gson: Gson,
+    private val json: Json,
     private val baseUrl: String,
 ) : NetworkBaseApiService {
 
@@ -33,6 +35,7 @@ class NetworkBaseApiServiceImpl @Inject constructor(
 
     override suspend fun <T> get(
         url: String,
+        responseDeserializer: DeserializationStrategy<T>,
         queryParams: Map<String, String>?,
         headers: Map<String, String>?,
     ): Either<NetworkFailure, T> = execute {
@@ -41,12 +44,13 @@ class NetworkBaseApiServiceImpl @Inject constructor(
             .apply { headers?.forEach { [k, v] -> addHeader(k, v) } }
             .get()
             .build()
-        client.newCall(req).execute().use { resp -> parse<T>(resp) }
+        client.newCall(req).execute().use { resp -> parse(resp, responseDeserializer) }
     }
 
     override suspend fun <T> post(
         url: String,
         body: Map<String, Any?>,
+        responseDeserializer: DeserializationStrategy<T>,
         queryParams: Map<String, String>?,
         headers: Map<String, String>?,
         isFormData: Boolean,
@@ -56,48 +60,63 @@ class NetworkBaseApiServiceImpl @Inject constructor(
             .apply { headers?.forEach { [k, v] -> addHeader(k, v) } }
             .post(gson.toJson(body).toRequestBody(jsonMedia))
             .build()
-        client.newCall(req).execute().use { resp -> parse<T>(resp) }
+        client.newCall(req).execute().use { resp -> parse(resp, responseDeserializer) }
     }
 
     override suspend fun <T> patch(
-        url: String, body: Map<String, Any?>?, queryParams: Map<String, String>?,
-        headers: Map<String, String>?, isFormData: Boolean,
+        url: String,
+        body: Map<String, Any?>?,
+        responseDeserializer: DeserializationStrategy<T>,
+        queryParams: Map<String, String>?,
+        headers: Map<String, String>?,
+        isFormData: Boolean,
     ): Either<NetworkFailure, T> = execute {
         val req = Request.Builder()
             .url(buildUrl(url, queryParams))
             .apply { headers?.forEach { [k, v] -> addHeader(k, v) } }
             .patch(gson.toJson(body ?: emptyMap<String, Any?>()).toRequestBody(jsonMedia))
             .build()
-        client.newCall(req).execute().use { resp -> parse<T>(resp) }
+        client.newCall(req).execute().use { resp -> parse(resp, responseDeserializer) }
     }
 
     override suspend fun <T> put(
-        url: String, body: Map<String, Any?>?, queryParams: Map<String, String>?,
-        headers: Map<String, String>?, isFormData: Boolean,
+        url: String,
+        body: Map<String, Any?>?,
+        responseDeserializer: DeserializationStrategy<T>,
+        queryParams: Map<String, String>?,
+        headers: Map<String, String>?,
+        isFormData: Boolean,
     ): Either<NetworkFailure, T> = execute {
         val req = Request.Builder()
             .url(buildUrl(url, queryParams))
             .apply { headers?.forEach { [k, v] -> addHeader(k, v) } }
             .put(gson.toJson(body ?: emptyMap<String, Any?>()).toRequestBody(jsonMedia))
             .build()
-        client.newCall(req).execute().use { resp -> parse<T>(resp) }
+        client.newCall(req).execute().use { resp -> parse(resp, responseDeserializer) }
     }
 
     override suspend fun <T> delete(
-        url: String, body: Map<String, Any?>?, headers: Map<String, String>?,
+        url: String,
+        responseDeserializer: DeserializationStrategy<T>,
+        body: Map<String, Any?>?,
+        headers: Map<String, String>?,
     ): Either<NetworkFailure, T> = execute {
-        val b = gson.toJson(body ?: emptyMap<String, Any?>()).toRequestBody(jsonMedia)
+        val requestBody = gson.toJson(body ?: emptyMap<String, Any?>()).toRequestBody(jsonMedia)
         val req = Request.Builder()
             .url(buildUrl(url, null))
             .apply { headers?.forEach { [k, v] -> addHeader(k, v) } }
-            .delete(b)
+            .delete(requestBody)
             .build()
-        client.newCall(req).execute().use { resp -> parse<T>(resp) }
+        client.newCall(req).execute().use { resp -> parse(resp, responseDeserializer) }
     }
 
     override suspend fun <T> upload(
-        url: String, file: java.io.File, fileName: String,
-        data: Map<String, Any?>?, headers: Map<String, String>?,
+        url: String,
+        file: java.io.File,
+        fileName: String,
+        responseDeserializer: DeserializationStrategy<T>,
+        data: Map<String, Any?>?,
+        headers: Map<String, String>?,
     ): Either<NetworkFailure, T> = execute {
         val filePart = MultipartBody.Part.createFormData(
             "file", fileName, file.asRequestBody(null)
@@ -111,10 +130,8 @@ class NetworkBaseApiServiceImpl @Inject constructor(
             .apply { headers?.forEach { [k, v] -> addHeader(k, v) } }
             .post(multipart)
             .build()
-        client.newCall(req).execute().use { resp -> parse<T>(resp) }
+        client.newCall(req).execute().use { resp -> parse(resp, responseDeserializer) }
     }
-
-    // ---- helpers ----
 
     private fun buildUrl(path: String, query: Map<String, String>?): String {
         val base = baseUrl.trimEnd('/') + "/" + path.trimStart('/')
@@ -123,14 +140,14 @@ class NetworkBaseApiServiceImpl @Inject constructor(
         return "$base?$qs"
     }
 
-    private fun <T> parse(response: okhttp3.Response): T {
+    private fun <T> parse(
+        response: okhttp3.Response,
+        deserializer: DeserializationStrategy<T>,
+    ): T {
         if (!response.isSuccessful) {
             throw HttpFailureException(NetworkFailure.Server("HTTP ${response.code}"))
         }
-        val bodyStr = response.body.string()
-        val mapType = object : TypeToken<Map<String, Any?>>() {}.type
-        @Suppress("UNCHECKED_CAST")
-        return gson.fromJson<Map<String, Any?>>(bodyStr, mapType) as T
+        return json.decodeFromString(deserializer, response.body.string())
     }
 
     private suspend fun <T> execute(

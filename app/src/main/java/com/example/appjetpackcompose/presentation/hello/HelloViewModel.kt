@@ -29,10 +29,13 @@ class HelloViewModel @Inject constructor(
         }
         viewModelScope.launch {
             val result: ApiResponse<HelloModel> = networkRepository
-                .get<Map<String, Any?>>(url = AppUrl.HELLO)
+                .get(
+                    url = AppUrl.HELLO,
+                    responseDeserializer = HelloModel.serializer(),
+                )
                 .fold(
-                    ifLeft = { failure -> ApiResponse.Error(failure) },
-                    ifRight = { raw -> ApiResponse.Completed(HelloModel.fromJson(raw)) },
+                    ifLeft = { l -> ApiResponse.Error(l) },
+                    ifRight = { r -> ApiResponse.Completed(r) },
                 )
             _state.value = _state.value.copyWith(response = result)
         }
